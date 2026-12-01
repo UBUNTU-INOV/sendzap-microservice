@@ -1,7 +1,8 @@
 import makeWASocket, {
     useMultiFileAuthState,
     DisconnectReason,
-    fetchLatestBaileysVersion
+    fetchLatestBaileysVersion,
+    fetchLatestWaWebVersion
 } from '@itsliaaa/baileys'
 import { useSqliteAuthState } from './sqlite-auth.service.js'
 import logger from '../config/logger.js'
@@ -11,7 +12,7 @@ import { triggerWebhook } from './webhook.service.js'
 // remote lookup below fails. Baileys rejects a stale version with a 405
 // "client_too_old" disconnect on every connection attempt, so this must
 // track reality, not just compile.
-const FALLBACK_WA_VERSION = [2, 3000, 1043857760]
+const FALLBACK_WA_VERSION = [2, 3000, 1056665813] // checked 2026-12-01
 
 // Fetch once per process lifetime to avoid redundant network calls on reconnections.
 // The @itsliaaa/baileys fork's own version-lookup repo (fetchLatestBaileysVersion) has
@@ -29,6 +30,20 @@ async function fetchWhiskeySocketsVersion() {
 }
 async function getVersion() {
     if (!cachedVersion) {
+        // 1. Read straight from web.whatsapp.com (its service worker carries the live revision).
+        // Both GitHub lookups lagged again on 2026-12-01 (still 2.3000.1043857760 while WhatsApp
+        // required 2.3000.1056665813): every session looped on 405 and no QR could be shown.
+        try {
+            const { version } = await fetchLatestWaWebVersion({})
+            if (Array.isArray(version) && version.length === 3) {
+                cachedVersion = version
+                logger.info(`Baileys version (web.whatsapp.com): ${cachedVersion.join('.')}`)
+                return cachedVersion
+            }
+        } catch (err) {
+            logger.warn(`web.whatsapp.com version lookup failed (${err.message}), falling back…`)
+        }
+
         try {
             cachedVersion = await fetchWhiskeySocketsVersion()
             logger.info(`Baileys version (WhiskeySockets): ${cachedVersion.join('.')}`)
@@ -271,6 +286,9 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
             const shouldReconnect = !isQRExpired && !isForbidden && !isLoggedOut && retryCount < MAX_RETRIES
 
             logger.warn(`Session ${sessionId}: Connection closed (${statusCode}). Reason: ${reason}. Reconnecting: ${shouldReconnect}`)
+
+            // 405 = WhatsApp rejects our client version: forget it so the next attempt fetches the live one.
+            if (statusCode === 405) cachedVersion = null
 
             if (onStatusChange) onStatusChange(shouldReconnect ? 'reconnecting' : 'disconnected')
 
