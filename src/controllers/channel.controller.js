@@ -27,6 +27,8 @@ export const listChannels = async (req, res) => {
                 description: meta.description?.text ?? meta.description ?? null,
                 invite: meta.invite ?? null,
                 verified: meta.verification === 'VERIFIED',
+                role: nl.viewer_metadata?.role ?? null,
+                subscribers: meta.subscribers_count != null ? parseInt(meta.subscribers_count) : null,
             }
         })
 
@@ -156,6 +158,7 @@ export const getChannelInfo = async (req, res) => {
                 verified: meta.verification === 'VERIFIED',
                 mute: viewer.mute === 'ON',
                 role: viewer.role ?? null,
+                subscribers: meta.subscribers_count != null ? parseInt(meta.subscribers_count) : null,
                 creationTime: meta.creation_time ? parseInt(meta.creation_time) : null
             }
         })
