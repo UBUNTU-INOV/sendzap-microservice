@@ -302,7 +302,7 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
                 const delay = Math.min(Math.pow(2, retryCount) * 1000, 30000)
                 logger.info(`Session ${sessionId}: Reconnecting in ${delay}ms... (Attempt ${retryCount + 1}/${MAX_RETRIES})`)
                 setTimeout(() => {
-                    createConnection(sessionId, { onQR, onStatusChange, onSocket, onLogout }, retryCount + 1)
+                    createConnection(sessionId, { onQR, onStatusChange, onSocket, onLogout, onContacts }, retryCount + 1)
                 }, delay)
             } else if (isQRExpired) {
                 logger.warn(`Session ${sessionId}: QR never scanned. Deleting session from map and SQLite.`)

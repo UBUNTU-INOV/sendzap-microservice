@@ -41,9 +41,17 @@ export async function initSessions() {
     logger.info(`All ${allSessionIds.length} sessions will be started over ~${totalTime}s`)
 }
 
+// A session that stopped for good (retries exhausted, 403, setup error) stays in the map:
+// without this, every later "connect" returned that dead entry and no QR was ever produced.
+const DEAD_STATUSES = new Set(['disconnected', 'error'])
+
 export async function createSession(sessionId) {
-    if (sessions.has(sessionId)) {
-        return sessions.get(sessionId)
+    const existing = sessions.get(sessionId)
+    if (existing && DEAD_STATUSES.has(existing.status) && !sessionLocks.has(sessionId)) {
+        logger.info(`Session ${sessionId}: status "${existing.status}", restarting it to get a fresh QR`)
+        await closeSession(sessionId)
+    } else if (existing) {
+        return existing
     }
 
     // Return in-progress promise if another call is already creating this session
