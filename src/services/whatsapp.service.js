@@ -68,7 +68,7 @@ async function getVersion() {
 const MAX_CONNECTIONS = parseInt(process.env.MAX_WA_CONNECTIONS || '100', 10)
 let activeConnections = 0
 
-export async function createConnection(sessionId, { onQR, onStatusChange, onSocket, onLogout, onContacts }, retryCount = 0) {
+export async function createConnection(sessionId, { onQR, onStatusChange, onSocket, onLogout, onContacts, onSavedContacts }, retryCount = 0) {
     if (activeConnections >= MAX_CONNECTIONS) {
         throw new Error(`Max concurrent WhatsApp connections reached (${MAX_CONNECTIONS}). Try again later.`)
     }
@@ -145,9 +145,20 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
 
     const isIndividualJid = (id) => id && !id.endsWith('@g.us') && !id.endsWith('@broadcast') && !id.endsWith('@newsletter') && !id.endsWith('@lid')
 
+    // Contacts saved in the phone's address book come from the app-state contactAction sync
+    // with a name; their id is a PN jid, or a LID jid carrying the PN in phoneNumber.
+    const savedContactJid = (c) => {
+        if (!c?.name) return null
+        if (c.id?.endsWith('@s.whatsapp.net')) return c.id
+        if (c.phoneNumber?.endsWith('@s.whatsapp.net')) return c.phoneNumber
+        return null
+    }
+
     sock.ev.on('contacts.upsert', (contacts) => {
         const jids = contacts.map(c => c.id).filter(isIndividualJid)
         if (jids.length && onContacts) onContacts(jids)
+        const saved = contacts.map(savedContactJid).filter(Boolean)
+        if (saved.length && onSavedContacts) onSavedContacts(saved)
     })
 
     sock.ev.on('contacts.update', (updates) => {
@@ -290,11 +301,15 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
             // 405 = WhatsApp rejects our client version: forget it so the next attempt fetches the live one.
             if (statusCode === 405) cachedVersion = null
 
-            if (onStatusChange) onStatusChange(shouldReconnect ? 'reconnecting' : 'disconnected')
+            // 'forbidden' (403: account banned or restricted by WhatsApp) is kept apart from
+            // 'disconnected' so the session manager never restarts it on its own: hammering a
+            // restricted account with logins only hurts its review.
+            const finalStatus = shouldReconnect ? 'reconnecting' : (isForbidden ? 'forbidden' : 'disconnected')
+            if (onStatusChange) onStatusChange(finalStatus)
 
             triggerWebhook('session.status', {
                 sessionId,
-                status: shouldReconnect ? 'reconnecting' : 'disconnected',
+                status: finalStatus,
                 reason
             })
 
@@ -302,7 +317,7 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
                 const delay = Math.min(Math.pow(2, retryCount) * 1000, 30000)
                 logger.info(`Session ${sessionId}: Reconnecting in ${delay}ms... (Attempt ${retryCount + 1}/${MAX_RETRIES})`)
                 setTimeout(() => {
-                    createConnection(sessionId, { onQR, onStatusChange, onSocket, onLogout, onContacts }, retryCount + 1)
+                    createConnection(sessionId, { onQR, onStatusChange, onSocket, onLogout, onContacts, onSavedContacts }, retryCount + 1)
                 }, delay)
             } else if (isQRExpired) {
                 logger.warn(`Session ${sessionId}: QR never scanned. Deleting session from map and SQLite.`)

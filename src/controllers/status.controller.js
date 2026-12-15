@@ -12,6 +12,8 @@ function hexToArgb(hex) {
     return ((0xFF << 24) | (r << 16) | (g << 8) | b) >>> 0
 }
 
+const MAX_STATUS_RECIPIENTS = parseInt(process.env.MAX_STATUS_RECIPIENTS || '1000', 10)
+
 /**
  * Send a status/story update (text, image, video)
  */
@@ -54,14 +56,28 @@ export const sendStatus = async (req, res) => {
         const rawOwnJid = session.sock.user?.id || ''
         const ownJid = rawOwnJid.replace(/:\d+@/, '@')
 
+        // A story goes only to people who have this number in their address book on the
+        // phone side, as WhatsApp's own "My contacts" audience does. It used to go to every jid
+        // the session had ever chatted with: a media story pushed to hundreds of strangers
+        // looks like spam and is a reason for WhatsApp to restrict the account.
         let statusJidList
         if (Array.isArray(bodyJidList) && bodyJidList.length > 0) {
             statusJidList = bodyJidList.map(j => j.includes('@') ? j : `${j}@s.whatsapp.net`)
-            if (!statusJidList.includes(ownJid)) statusJidList.unshift(ownJid)
         } else {
-            const contacts = Array.from(session.contactJids || [])
-            statusJidList = contacts.length > 0 ? contacts : (ownJid ? [ownJid] : [])
+            statusJidList = Array.from(session.savedContactJids || [])
+            if (statusJidList.length === 0) {
+                return res.status(400).json({
+                    error: 'No saved contacts known for this session yet: pass statusJidList, or retry once the phone has synced its contacts.'
+                })
+            }
         }
+        statusJidList = [...new Set(statusJidList)].filter(j => j !== ownJid)
+        if (statusJidList.length > MAX_STATUS_RECIPIENTS) {
+            return res.status(400).json({
+                error: `Too many status recipients (${statusJidList.length}). Max ${MAX_STATUS_RECIPIENTS}.`
+            })
+        }
+        if (ownJid) statusJidList.unshift(ownJid)
 
         const sentMsg = await session.sock.sendMessage('status@broadcast', payload, { statusJidList })
 

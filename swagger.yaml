@@ -785,9 +785,16 @@ paths:
                 font:
                   type: integer
                   description: Font style (0-5) for text status
+                statusJidList:
+                  type: array
+                  items:
+                    type: string
+                  description: Who sees the story (numbers or jids, max 1000). Defaults to the contacts saved in the phone's address book.
       responses:
         '200':
           description: Status posted
+        '400':
+          description: No saved contacts known yet and no statusJidList given, or too many recipients
 
   /status/delete:
     post:

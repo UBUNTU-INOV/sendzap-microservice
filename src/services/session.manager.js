@@ -41,8 +41,11 @@ export async function initSessions() {
     logger.info(`All ${allSessionIds.length} sessions will be started over ~${totalTime}s`)
 }
 
-// A session that stopped for good (retries exhausted, 403, setup error) stays in the map:
+// A session that stopped for good (retries exhausted, setup error) stays in the map:
 // without this, every later "connect" returned that dead entry and no QR was ever produced.
+// 'forbidden' (403 from WhatsApp) is left out on purpose: that account is banned or under
+// review, and logging it in again and again (the QR panel polls every 5s) makes it worse.
+// Deleting the session (DELETE /session/:id) is the way to link it again.
 const DEAD_STATUSES = new Set(['disconnected', 'error'])
 
 export async function createSession(sessionId) {
@@ -79,6 +82,7 @@ async function _doCreateSession(sessionId) {
         qr: null,
         status: 'initializing',
         contactJids: new Set(),
+        savedContactJids: new Set(),
     }
 
     sessions.set(sessionId, session)
@@ -101,6 +105,9 @@ async function _doCreateSession(sessionId) {
                 },
                 onContacts: (jids) => {
                     for (const jid of jids) session.contactJids.add(jid)
+                },
+                onSavedContacts: (jids) => {
+                    for (const jid of jids) session.savedContactJids.add(jid)
                 },
                 onLogout: () => {
                     deleteStoredSession(sessionId)
