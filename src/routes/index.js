@@ -33,6 +33,7 @@ import {
     validateChannelList,
     validateChannelCreate,
     validateChannelSend,
+    validateChannelStatus,
     validateChannelInfo,
     validateChannelFollow,
     validateChannelMute,
@@ -85,6 +86,7 @@ router.post('/status/delete', validateDeleteStatus, statusController.deleteStatu
 router.get('/channels/:sessionId', validateChannelList, channelController.listChannels)
 router.post('/channels/create', validateChannelCreate, channelController.createChannel)
 router.post('/channels/send', validateChannelSend, messageLimiter, channelController.sendChannelMessage)
+router.post('/channels/status', validateChannelStatus, messageLimiter, channelController.sendChannelStatus)
 router.get('/channels/info/:sessionId/:channelId', validateChannelInfo, channelController.getChannelInfo)
 router.get('/channels/messages/:sessionId/:channelId', validateChannelInfo, channelController.getChannelMessages)
 router.post('/channels/follow', validateChannelFollow, channelController.followChannel)

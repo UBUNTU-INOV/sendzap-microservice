@@ -230,6 +230,17 @@ export const validateChannelSend = validate(Joi.object({
 }).or('message', 'mediaUrl', 'poll')
   .with('question', 'message'))
 
+// Channel status (24 h, like a personal status): photo, video or text only.
+export const validateChannelStatus = validate(Joi.object({
+    sessionId: sessionIdSchema,
+    channelId: Joi.string().required(),
+    message: Joi.string().max(700).optional(),
+    mediaUrl: mediaUrlSchema,
+    mediaType: Joi.string().valid('image', 'video').optional(),
+    caption: Joi.string().max(1024).optional()
+}).or('message', 'mediaUrl')
+  .with('mediaUrl', 'mediaType'))
+
 export const validateChannelInfo = validate(Joi.object({
     sessionId: sessionIdSchema,
     channelId: Joi.string().required()

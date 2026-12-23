@@ -879,6 +879,40 @@ paths:
         '200':
           description: Channel created
 
+  /channels/status:
+    post:
+      tags:
+        - Channels
+      summary: Post a Channel Status
+      description: Post a status (disappears after 24 h) on a WhatsApp Channel you admin. Only channels WhatsApp has enabled for channel status can use it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sessionId
+                - channelId
+              properties:
+                sessionId:
+                  type: string
+                channelId:
+                  type: string
+                  description: Channel JID or ID
+                message:
+                  type: string
+                  description: Text status (when no mediaUrl), or caption fallback
+                mediaUrl:
+                  type: string
+                mediaType:
+                  type: string
+                  enum: [image, video]
+                caption:
+                  type: string
+      responses:
+        '200':
+          description: Status sent
   /channels/send:
     post:
       tags:

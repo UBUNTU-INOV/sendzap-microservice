@@ -1,4 +1,4 @@
-import { proto, getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET } from '@itsliaaa/baileys'
+import { proto, getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET, generateWAMessage, encodeNewsletterMessage, normalizeMessageContent } from '@itsliaaa/baileys'
 import * as sessionManager from '../services/session.manager.js'
 import { normalizeJid, buildMediaPayload, buildChannelInteractivePayload } from '../utils/whatsapp.utils.js'
 import logger from '../config/logger.js'
@@ -84,6 +84,60 @@ export const sendChannelMessage = async (req, res) => {
         res.json({ status: 'sent', messageId: sentMsg.key.id })
     } catch (error) {
         logger.error('Controller Error (sendChannelMessage):', error)
+        res.status(500).json({ error: error.message })
+    }
+}
+
+/**
+ * Channel status (disappears after 24 h). WhatsApp only enables it on some
+ * channels. Observed on WhatsApp Web (2026-12-23): it is the exact stanza of a
+ * channel post, with <status> instead of <message>. Baileys has no helper for
+ * it, so the message is built and uploaded like a channel post (raw media on
+ * the newsletter path) and the stanza is sent by hand.
+ */
+export const sendChannelStatus = async (req, res) => {
+    try {
+        const { sessionId, channelId, message, mediaUrl, mediaType, caption } = req.body
+        const session = getConnectedSession(sessionId, res)
+        if (!session) return
+
+        const payload = buildMediaPayload({ message, mediaUrl, mediaType, caption })
+        if (!payload) {
+            return res.status(400).json({ error: 'Invalid mediaType. Use image or video.' })
+        }
+
+        const jid = normalizeJid(channelId, 'newsletter')
+        const sock = session.sock
+
+        // Same as WhatsApp Web before a media post: subscribe to the channel's live updates.
+        if (mediaUrl) {
+            try {
+                await sock.subscribeNewsletterUpdates(jid)
+            } catch (_) {}
+            await new Promise(r => setTimeout(r, 1500))
+        }
+
+        const msg = await generateWAMessage(jid, payload, {
+            userJid: sock.user.id,
+            upload: sock.waUploadToServer,
+            logger
+        })
+        const inner = normalizeMessageContent(msg.message)
+        const media = inner?.imageMessage ? 'image' : inner?.videoMessage ? 'video' : null
+
+        await sock.sendNode({
+            tag: 'status',
+            attrs: { to: jid, id: msg.key.id, type: media ? 'media' : 'text' },
+            content: [{
+                tag: 'plaintext',
+                attrs: media ? { mediatype: media } : {},
+                content: encodeNewsletterMessage(msg.message)
+            }]
+        })
+
+        res.json({ status: 'sent', messageId: msg.key.id })
+    } catch (error) {
+        logger.error('Controller Error (sendChannelStatus):', error)
         res.status(500).json({ error: error.message })
     }
 }
