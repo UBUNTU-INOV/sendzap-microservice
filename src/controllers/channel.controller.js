@@ -154,6 +154,87 @@ const describeNode = (node) => ({
     children: Array.isArray(node.content) ? node.content.map(describeNode) : undefined
 })
 
+/**
+ * View counts of a channel's latest posts or statuses, as the admin sees them.
+ * Observed on WhatsApp Web (2026-12-23): posts come from <messages>, statuses
+ * from <statuses view_role="admin">, then <message_updates> / <status_updates>
+ * on the channel itself refresh the counters. Each item carries
+ * <views_count count="N"/>, which Baileys' newsletterFetchMessages drops.
+ */
+const decodeText = (node) => {
+    const plaintext = getBinaryNodeChild(node, 'plaintext')
+    if (!plaintext?.content) return null
+    try {
+        const m = normalizeMessageContent(proto.Message.decode(Buffer.from(plaintext.content)))
+        const text = m?.conversation || m?.extendedTextMessage?.text || m?.imageMessage?.caption || m?.videoMessage?.caption || null
+        return text ? text.slice(0, 300) : null
+    } catch (_) {
+        return null
+    }
+}
+
+// Items are the children carrying a server_id (one level deeper is also looked at,
+// the shape of the <statuses> reply having only been seen through WhatsApp Web's parser).
+const withServerId = (parent, depth = 0) => (Array.isArray(parent?.content) ? parent.content : [])
+    .flatMap(node => node?.attrs?.server_id ? [node] : (depth < 1 ? withServerId(node, depth + 1) : []))
+
+const viewItems = (parent) => withServerId(parent)
+    .map(node => {
+        const views = getBinaryNodeChild(node, 'views_count')
+        return {
+            serverId: Number(node.attrs.server_id),
+            id: node.attrs.id ?? null,
+            timestamp: node.attrs.t ? Number(node.attrs.t) : null,
+            views: views?.attrs?.count != null ? Number(views.attrs.count) : null,
+            text: decodeText(node)
+        }
+    })
+
+export const getChannelViews = async (req, res) => {
+    try {
+        const { sessionId, channelId } = req.params
+        const session = getConnectedSession(sessionId, res)
+        if (!session) return
+
+        const sock = session.sock
+        const jid = normalizeJid(channelId, 'newsletter')
+        const statuses = req.query.kind === 'status'
+        const count = Math.min(parseInt(req.query.count, 10) || 50, 100)
+        const listTag = statuses ? 'statuses' : 'messages'
+
+        const list = await sock.query({
+            tag: 'iq',
+            attrs: { id: sock.generateMessageTag(), type: 'get', xmlns: 'newsletter', to: S_WHATSAPP_NET },
+            content: [{ tag: listTag, attrs: { type: 'jid', jid, count: count.toString(), ...(statuses ? { view_role: 'admin' } : {}) } }]
+        })
+        const items = new Map(viewItems(getBinaryNodeChild(list, listTag)).map(item => [item.serverId, item]))
+
+        // Fresher counters, as WhatsApp Web asks right after the list.
+        if (items.size) {
+            const updatesTag = statuses ? 'status_updates' : 'message_updates'
+            const after = Math.min(...items.keys()) - 1
+            try {
+                const updates = await sock.query({
+                    tag: 'iq',
+                    attrs: { id: sock.generateMessageTag(), type: 'get', xmlns: 'newsletter', to: jid },
+                    content: [{ tag: updatesTag, attrs: { count: count.toString(), after: after.toString(), ...(statuses ? {} : { since: (Math.floor(Date.now() / 1000) - 30 * 86400).toString() }) } }]
+                })
+                for (const update of viewItems(getBinaryNodeChild(updates, updatesTag))) {
+                    const item = items.get(update.serverId)
+                    if (item && update.views != null) item.views = Math.max(item.views ?? 0, update.views)
+                }
+            } catch (e) {
+                logger.warn(`getChannelViews: ${updatesTag} failed: ${e.message}`)
+            }
+        }
+
+        res.json({ status: 'success', channelId: jid, kind: statuses ? 'status' : 'post', items: [...items.values()] })
+    } catch (error) {
+        logger.error('Controller Error (getChannelViews):', error)
+        res.status(500).json({ error: error.message })
+    }
+}
+
 export const getChannelMessages = async (req, res) => {
     try {
         const { sessionId, channelId } = req.params

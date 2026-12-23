@@ -913,6 +913,38 @@ paths:
       responses:
         '200':
           description: Status sent
+  /channels/views/{sessionId}/{channelId}:
+    get:
+      tags:
+        - Channels
+      summary: Channel View Counts
+      description: View counts of the latest posts or statuses of a channel you admin (serverId, id, timestamp, views, text).
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [post, status]
+            default: post
+        - name: count
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+      responses:
+        '200':
+          description: View counts
   /channels/send:
     post:
       tags:

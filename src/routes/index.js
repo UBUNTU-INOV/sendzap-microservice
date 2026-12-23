@@ -89,6 +89,7 @@ router.post('/channels/send', validateChannelSend, messageLimiter, channelContro
 router.post('/channels/status', validateChannelStatus, messageLimiter, channelController.sendChannelStatus)
 router.get('/channels/info/:sessionId/:channelId', validateChannelInfo, channelController.getChannelInfo)
 router.get('/channels/messages/:sessionId/:channelId', validateChannelInfo, channelController.getChannelMessages)
+router.get('/channels/views/:sessionId/:channelId', validateChannelInfo, channelController.getChannelViews)
 router.post('/channels/follow', validateChannelFollow, channelController.followChannel)
 router.post('/channels/unfollow', validateChannelFollow, channelController.unfollowChannel)
 router.post('/channels/mute', validateChannelMute, channelController.muteChannel)
