@@ -7,6 +7,7 @@ import makeWASocket, {
 import { useSqliteAuthState } from './sqlite-auth.service.js'
 import logger from '../config/logger.js'
 import { triggerWebhook } from './webhook.service.js'
+import { forwardInbound } from './inbound-webhook.service.js'
 
 // Last known-good WA-Web version (checked 2026-10-21) — used only if every
 // remote lookup below fails. Baileys rejects a stale version with a 405
@@ -215,6 +216,7 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
                 } else {
                     logger.info(`Session ${sessionId}: Private message from ${jid}`)
                     triggerWebhook('message.upsert', data)
+                    forwardInbound(sessionId, msg, data.content)
                 }
             } catch (err) {
                 logger.error(`Session ${sessionId}: Error processing message event:`, err)

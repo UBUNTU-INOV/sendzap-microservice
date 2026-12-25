@@ -40,6 +40,12 @@ export const getSessionStatus = async (req, res) => {
         status: session.status,
     }
 
+    // the connected number, e.g. to build a wa.me link to it
+    const phone = session.status === 'connected' ? session.sock?.user?.id?.split('@')[0]?.split(':')[0] : null
+    if (phone) {
+        response.phone = phone
+    }
+
     if (session.qr) {
         response.qr = await QRCode.toDataURL(session.qr)
     }
