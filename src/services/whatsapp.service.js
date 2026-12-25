@@ -3,7 +3,7 @@ import makeWASocket, {
     DisconnectReason,
     fetchLatestBaileysVersion,
     fetchLatestWaWebVersion
-} from '@itsliaaa/baileys'
+} from '@alindawou/baileys'
 import { useSqliteAuthState } from './sqlite-auth.service.js'
 import logger from '../config/logger.js'
 import { triggerWebhook } from './webhook.service.js'
@@ -16,7 +16,7 @@ import { forwardInbound } from './inbound-webhook.service.js'
 const FALLBACK_WA_VERSION = [2, 3000, 1056665813] // checked 2026-12-01
 
 // Fetch once per process lifetime to avoid redundant network calls on reconnections.
-// The @itsliaaa/baileys fork's own version-lookup repo (fetchLatestBaileysVersion) has
+// The Baileys fork's own version-lookup repo (fetchLatestBaileysVersion) has
 // lagged behind WhatsApp's actual protocol before (confirmed 2026-10-21: it served
 // 2.3000.1041589577 while WhatsApp already required 2.3000.1043857760, rejecting every
 // connection with 405). WhiskeySockets/Baileys — the actively maintained upstream — is

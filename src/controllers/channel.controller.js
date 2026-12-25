@@ -1,4 +1,4 @@
-import { proto, getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET, generateWAMessage, encodeNewsletterMessage, normalizeMessageContent } from '@itsliaaa/baileys'
+import { proto, getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET, generateWAMessage, encodeNewsletterMessage, normalizeMessageContent } from '@alindawou/baileys'
 import * as sessionManager from '../services/session.manager.js'
 import { normalizeJid, buildMediaPayload, buildChannelInteractivePayload } from '../utils/whatsapp.utils.js'
 import logger from '../config/logger.js'
