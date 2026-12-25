@@ -36,6 +36,7 @@ Once the server is running, access the interactive Swagger UI at:
 - **Authentication**: All requests must include the `X-API-KEY` header.
 - **Webhook Security**: Verify incoming webhooks using the `X-Webhook-Signature` (HMAC-SHA256).
 - **Per-session webhooks**: `PUT /session/:id/webhook` sends one session's events to its own URL, signed with its own secret (`message.inbound` gives the sender's phone and text, with an optional `match` filter).
+- **Online numbers**: the official number (`ONLINE_NUMBERS` in `src/utils/whatsapp.utils.js`) is shown as online, so senders get the double tick instead of a single one (its phone then stops ringing for new messages).
 - **Health Check**: Monitor your instance at `/health`.
 
 ---

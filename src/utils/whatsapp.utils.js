@@ -73,3 +73,12 @@ export function buildChannelInteractivePayload({ poll, question, message }) {
     return null
 }
 
+/**
+ * Numbers shown as online. Offline, Baileys only sends "inactive" receipts: senders see a single tick
+ * as if the phone were off. Online, they get the usual double tick, but that number's phone stops
+ * ringing for new messages, so this is only for bot numbers: Mougni's official number.
+ */
+export const ONLINE_NUMBERS = new Set(['22941438809'])
+
+/** `sock.user.id` looks like 22941438809:12@s.whatsapp.net. */
+export const isOnlineNumber = (userId) => ONLINE_NUMBERS.has(String(userId || '').split('@')[0].split(':')[0])

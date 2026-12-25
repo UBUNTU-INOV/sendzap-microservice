@@ -8,6 +8,7 @@ import { useSqliteAuthState } from './sqlite-auth.service.js'
 import logger from '../config/logger.js'
 import { triggerWebhook } from './webhook.service.js'
 import { forwardInbound } from './inbound-webhook.service.js'
+import { isOnlineNumber } from '../utils/whatsapp.utils.js'
 
 // Last known-good WA-Web version (checked 2026-10-21) — used only if every
 // remote lookup below fails. Baileys rejects a stale version with a 405
@@ -67,6 +68,7 @@ async function getVersion() {
 
 // Track active WebSocket connections to WhatsApp — prevents resource exhaustion
 const MAX_CONNECTIONS = parseInt(process.env.MAX_WA_CONNECTIONS || '100', 10)
+
 let activeConnections = 0
 
 export async function createConnection(sessionId, { onQR, onStatusChange, onSocket, onLogout, onContacts, onSavedContacts }, retryCount = 0) {
@@ -284,6 +286,9 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
             retryCount = 0
             const phone = sock.user?.id?.split('@')[0] ?? null
             triggerWebhook('session.status', { sessionId, status: 'connected', phone })
+            if (isOnlineNumber(sock.user?.id)) {
+                sock.sendPresenceUpdate('available').catch(err => logger.warn(`Session ${sessionId}: could not go online: ${err.message}`))
+            }
         }
 
         if (connection === 'close') {
