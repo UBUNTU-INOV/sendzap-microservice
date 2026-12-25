@@ -21,7 +21,7 @@ export const sendMessage = async (req, res) => {
 
     const payload = buildMediaPayload({ message, mediaUrl, mediaType, fileName, caption })
     if (!payload) {
-        return res.status(400).json({ error: 'Invalid mediaType. Use image, video, audio, or document.' })
+        return res.status(400).json({ error: 'Invalid mediaType. Use image, video, audio, document or sticker.' })
     }
 
     const jid = normalizeJid(to)

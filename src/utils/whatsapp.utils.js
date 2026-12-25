@@ -35,6 +35,8 @@ export function buildMediaPayload({ message, mediaUrl, mediaType, fileName, capt
         case 'video':    return { video: content, caption: caption || message || '' }
         case 'audio':    return { audio: content, ptt: false }
         case 'document': return { document: content, fileName: fileName || 'file', caption: caption || message || '' }
+        // WebP 512x512; a sticker carries no caption, send the text separately.
+        case 'sticker':  return { sticker: content }
         default:         return null
     }
 }

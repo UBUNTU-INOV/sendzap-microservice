@@ -43,7 +43,7 @@ export const validateSendMessage = validate(Joi.object({
     to: phoneSchema,
     message: Joi.string().max(4096).optional(),
     mediaUrl: mediaUrlSchema,
-    mediaType: Joi.string().valid('image', 'video', 'audio', 'document').optional(),
+    mediaType: Joi.string().valid('image', 'video', 'audio', 'document', 'sticker').optional(),
     fileName: Joi.string().max(255).pattern(/^[^/\\<>:"|?*\x00-\x1f]+$/).optional(),
     caption: Joi.string().max(1024).optional()
 }))
@@ -53,7 +53,7 @@ export const validateSendBulk = validate(Joi.object({
     receivers: Joi.array().items(phoneSchema).min(1).max(200).required(),
     message: Joi.string().allow('').max(4096).optional(),
     mediaUrl: mediaUrlSchema,
-    mediaType: Joi.string().valid('image', 'video', 'audio', 'document').optional(),
+    mediaType: Joi.string().valid('image', 'video', 'audio', 'document', 'sticker').optional(),
     fileName: Joi.string().max(255).pattern(/^[^/\\<>:"|?*\x00-\x1f]+$/).optional(),
     caption: Joi.string().max(1024).optional(),
     delayMs: Joi.number().integer().min(100).max(10000).default(1000)
@@ -218,7 +218,7 @@ export const validateChannelSend = validate(Joi.object({
     channelId: Joi.string().required(),
     message: Joi.string().max(4096).optional(),
     mediaUrl: mediaUrlSchema,
-    mediaType: Joi.string().valid('image', 'video', 'audio', 'document').optional(),
+    mediaType: Joi.string().valid('image', 'video', 'audio', 'document', 'sticker').optional(),
     caption: Joi.string().max(1024).optional(),
     fileName: Joi.string().max(255).optional(),
     poll: Joi.object({

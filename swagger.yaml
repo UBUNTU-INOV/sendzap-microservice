@@ -269,7 +269,7 @@ paths:
       tags:
         - Messages
       summary: Send Message
-      description: Send text or media (image, video, audio, document) to a single recipient or group.
+      description: Send text or media (image, video, audio, document, WebP sticker) to a single recipient or group.
       requestBody:
         required: true
         content:
@@ -293,7 +293,7 @@ paths:
                   description: URL of the file to send
                 mediaType:
                   type: string
-                  enum: [image, video, audio, document]
+                  enum: [image, video, audio, document, sticker]
                 caption:
                   type: string
                   description: Caption for image/video
@@ -346,7 +346,7 @@ paths:
                   type: string
                 mediaType:
                   type: string
-                  enum: [image, video, audio, document]
+                  enum: [image, video, audio, document, sticker]
                 caption:
                   type: string
                 fileName:
@@ -1060,7 +1060,7 @@ paths:
                   type: string
                 mediaType:
                   type: string
-                  enum: [image, video, audio, document]
+                  enum: [image, video, audio, document, sticker]
                 caption:
                   type: string
                 poll:
