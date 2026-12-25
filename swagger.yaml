@@ -154,6 +154,94 @@ paths:
         '200':
           description: Session deleted
 
+  /session/{id}/webhook:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      tags:
+        - Sessions
+      summary: Set the session's own webhook
+      description: |
+        This session's events go to `url`, as `{event, timestamp, sessionId, data}`, signed in
+        `X-Webhook-Signature` (HMAC-SHA256 of the raw body with the webhook's secret), event name in
+        `X-Webhook-Event`. Kept in SQLite across restarts; independent from the global WEBHOOK_URL.
+        Delivered through the same queue (5 attempts). Without `secret`, the current one is kept; the first
+        time one is generated and returned in this response only.
+
+        `message.inbound`: a private text received, with `data` = `{messageId, from, phone, pushName, text, timestamp}`
+        (`phone` worked out even when WhatsApp gives a LID). With `match`, only texts matching that
+        case-insensitive regex are sent; other conversations never leave the microservice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  example: https://molink.me/api/webhooks/whatsapp/inbound
+                events:
+                  type: array
+                  default: [message.inbound]
+                  items:
+                    type: string
+                    enum: ['*', message.inbound, message.upsert, group.message, newsletter.message, group-participants.update, message.update, message.delivery_failed, session.status]
+                secret:
+                  type: string
+                  minLength: 16
+                match:
+                  type: string
+                  maxLength: 200
+                  example: '\bW-[A-Z0-9]{6}\b'
+      responses:
+        '200':
+          description: Saved webhook (secret only when generated now)
+        '400':
+          description: Invalid url, event or match
+    get:
+      tags:
+        - Sessions
+      summary: Read the session's webhook (never its secret)
+      responses:
+        '200':
+          description: The webhook
+        '404':
+          description: No webhook for this session
+    delete:
+      tags:
+        - Sessions
+      summary: Remove the session's webhook (events still queued for it are dropped)
+      responses:
+        '200':
+          description: Removed
+        '404':
+          description: No webhook for this session
+
+  /session/{id}/webhook/test:
+    post:
+      tags:
+        - Sessions
+      summary: Send a signed webhook.test event now
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Received by the webhook (`{delivered, status}`)
+        '502':
+          description: Not received (`{delivered, status, error}`)
+        '404':
+          description: No webhook for this session
+
   /session/{id}/qr:
     get:
       tags:

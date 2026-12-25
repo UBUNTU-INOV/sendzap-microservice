@@ -10,6 +10,7 @@ import { messageLimiter, checkNumberLimiter } from '../middleware/rate-limit.mid
 
 import {
     validateSessionId,
+    validateSessionWebhook,
     validateSendMessage,
     validateSendBulk,
     validateCheckNumber,
@@ -50,6 +51,10 @@ router.get('/session/:id', validateSessionId, sessionController.getSessionStatus
 router.get('/session/:id/qr', validateSessionId, sessionController.getQRImage)
 router.post('/session/:id/pairing-code', validateSessionId, sessionController.requestPairingCode)
 router.delete('/session/:id', validateSessionId, sessionController.deleteSession)
+router.get('/session/:id/webhook', validateSessionId, sessionController.getSessionWebhook)
+router.put('/session/:id/webhook', validateSessionId, validateSessionWebhook, sessionController.setSessionWebhook)
+router.delete('/session/:id/webhook', validateSessionId, sessionController.deleteSessionWebhook)
+router.post('/session/:id/webhook/test', validateSessionId, sessionController.testSessionWebhookRoute)
 router.get('/test-ui', sessionController.serveTestUI)
 
 // Message & Contact routes

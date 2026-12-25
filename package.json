@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node --max-old-space-size=4096 index.js",
     "dev": "nodemon index.js",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
+    "test": "node --test test/*.test.mjs"
   },
   "keywords": [],
   "author": "",

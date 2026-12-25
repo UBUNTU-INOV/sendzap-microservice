@@ -18,7 +18,7 @@ Optimized for high-density SAAS environments (e.g., Laravel backends) to manage 
 ### 1. Installation
 ```bash
 npm install
-cp .env.example .env # Configure your API_KEY and WEBHOOK_URL
+cp .env.example .env # Configure your API_KEY (and WEBHOOK_URL for a global webhook)
 ```
 
 ### 2. Run
@@ -35,6 +35,7 @@ Once the server is running, access the interactive Swagger UI at:
 ## 🔐 Security & Monitoring
 - **Authentication**: All requests must include the `X-API-KEY` header.
 - **Webhook Security**: Verify incoming webhooks using the `X-Webhook-Signature` (HMAC-SHA256).
+- **Per-session webhooks**: `PUT /session/:id/webhook` sends one session's events to its own URL, signed with its own secret (`message.inbound` gives the sender's phone and text, with an optional `match` filter).
 - **Health Check**: Monitor your instance at `/health`.
 
 ---

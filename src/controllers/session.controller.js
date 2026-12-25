@@ -1,6 +1,8 @@
 import * as sessionManager from '../services/session.manager.js'
 import QRCode from 'qrcode'
 import logger from '../config/logger.js'
+import { sessionWebhooks, testSessionWebhook } from '../services/webhook.service.js'
+import { publicHook } from '../services/session-webhook.store.js'
 
 export const listSessions = (req, res) => {
     res.json(sessionManager.getAllSessions())
@@ -322,4 +324,45 @@ export const deleteSession = async (req, res) => {
         logger.error(`Controller Error (deleteSession):`, error)
         res.status(500).json({ error: error.message })
     }
+}
+
+/** The session's own webhook (never its secret). */
+export const getSessionWebhook = (req, res) => {
+    const hook = sessionWebhooks.get(req.params.id)
+    if (!hook) return res.status(404).json({ error: 'No webhook for this session' })
+    res.json(publicHook(hook))
+}
+
+/**
+ * Creates or replaces the session's webhook. Without `secret`, the current one is kept; the first
+ * time, one is generated and returned in this response only. Default events: message.inbound.
+ */
+export const setSessionWebhook = (req, res) => {
+    try {
+        const { url, events, secret, match } = req.body
+        const { hook, generatedSecret } = sessionWebhooks.set(req.params.id, {
+            url,
+            events: events?.length ? events : ['message.inbound'],
+            secret,
+            match,
+        })
+        logger.info(`Session ${req.params.id}: webhook set to ${url} (${hook.events.join(', ')})`)
+        res.json({ ...publicHook(hook), ...(generatedSecret ? { secret: generatedSecret } : {}) })
+    } catch (error) {
+        logger.error('Controller Error (setSessionWebhook):', error)
+        res.status(500).json({ error: error.message })
+    }
+}
+
+export const deleteSessionWebhook = (req, res) => {
+    if (!sessionWebhooks.remove(req.params.id)) return res.status(404).json({ error: 'No webhook for this session' })
+    logger.info(`Session ${req.params.id}: webhook removed`)
+    res.json({ status: 'deleted' })
+}
+
+/** Sends a signed `webhook.test` event now and returns what the receiver answered. */
+export const testSessionWebhookRoute = async (req, res) => {
+    const result = await testSessionWebhook(req.params.id)
+    if (!result) return res.status(404).json({ error: 'No webhook for this session' })
+    res.status(result.delivered ? 200 : 502).json(result)
 }

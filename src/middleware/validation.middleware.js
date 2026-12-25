@@ -1,4 +1,5 @@
 import Joi from 'joi'
+import { SESSION_EVENTS } from '../services/session-webhook.store.js'
 
 // Helper to validate request
 const validate = (schema, property = 'body') => {
@@ -267,4 +268,19 @@ export const validateChannelUpdate = validate(Joi.object({
 export const validateChannelDelete = validate(Joi.object({
     sessionId: sessionIdSchema,
     channelId: Joi.string().required()
+}))
+
+// Per-session webhook (PUT /session/:id/webhook)
+export const validateSessionWebhook = validate(Joi.object({
+    url: Joi.string().uri({ scheme: ['http', 'https'] }).max(2048).required(),
+    events: Joi.array().items(Joi.string().valid('*', ...SESSION_EVENTS)).min(1).optional(),
+    secret: Joi.string().min(16).max(256).optional(),
+    match: Joi.string().max(200).allow(null, '').optional().custom((value, helpers) => {
+        try {
+            if (value) new RegExp(value, 'i')
+            return value
+        } catch {
+            return helpers.message('match must be a valid regular expression')
+        }
+    })
 }))
