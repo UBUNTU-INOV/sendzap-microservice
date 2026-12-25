@@ -75,7 +75,7 @@ export const getCatalog = handle('getCatalog', async (sock, req) => {
 
 export const getCollections = handle('getCollections', async (sock, req) => {
     const jid = req.params.userId ? person(req.params.userId) : undefined
-    return { collections: await sock.getCollections(jid, Math.min(Number(req.query.limit) || 10, 50)) }
+    return await sock.getCollections(jid, Math.min(Number(req.query.limit) || 10, 50))
 })
 
 export const updateBusinessProfile = handle('updateBusinessProfile', async (sock, req) => {

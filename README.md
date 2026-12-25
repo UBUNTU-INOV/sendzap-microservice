@@ -57,7 +57,7 @@ Every route is described in the [Swagger UI](http://localhost:3000/api-docs):
 6. **Status**: stories, with an optional close friends mark (`audience`).
 7. **Channels**: posts, polls, quizzes, questions, channel statuses, view counts, reactions, reaction mode.
 8. **Profile**: own name, about line and picture, account lookup (phone number ⇄ LID), block list, privacy,
-   business catalog and profile (business accounts only).
+   product catalog and collections of any WhatsApp Business account, business profile.
 
 ---
 

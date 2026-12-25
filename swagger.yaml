@@ -2485,7 +2485,7 @@ paths:
       tags:
       - Profile
       summary: Business catalog
-      description: 'Business accounts only; userId optional (our own catalog). Query: limit, cursor.'
+      description: 'Products of any WhatsApp Business account (ours when userId is left out), 10 or more per page. Query: cursor = nextPageCursor of the previous page. 404 when the account has no catalog.'
       parameters:
       - name: sessionId
         in: path
@@ -2503,7 +2503,7 @@ paths:
       tags:
       - Profile
       summary: Business collections
-      description: Business accounts only; userId optional.
+      description: Collections of any WhatsApp Business account (ours when userId is left out).
       parameters:
       - name: sessionId
         in: path
