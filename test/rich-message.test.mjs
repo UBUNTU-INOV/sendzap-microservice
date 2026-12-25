@@ -51,3 +51,15 @@ test('group invite, chat theme and the group setting spelling', () => {
     assert.deepEqual(buildChatTheme({ wallpaper: { imageUrl: 'https://a/w.jpg' } }).chatTheme.wallpaper, { type: 'custom', image: { url: 'https://a/w.jpg' } })
     assert.equal(groupSetting('not-announcement'), 'not_announcement')
 })
+
+test('a profile update needs at least one field', async () => {
+    const { validateOwnProfile } = await import('../src/middleware/feature.validation.js')
+    const run = (body) => {
+        let status = 200
+        validateOwnProfile({ body }, { status(code) { status = code; return { json() {} } } }, () => {})
+        return status
+    }
+    assert.equal(run({ sessionId: 'mysession' }), 400)
+    assert.equal(run({ sessionId: 'mysession', about: '' }), 200)
+    assert.equal(run({ sessionId: 'mysession', name: 'Mougni' }), 200)
+})

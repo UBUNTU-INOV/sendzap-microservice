@@ -156,12 +156,13 @@ export const validateChannelOnly = body({ channelId: required(id) })
 
 // --- Profile, people, privacy, business ---
 
-export const validateOwnProfile = body({
+export const validateOwnProfile = validate(Joi.object({
+    sessionId: sessionIdSchema,
     name: Joi.string().max(25).optional(),
     about: Joi.string().max(139).allow('').optional(),
     pictureUrl: mediaUrlSchema,
-    removePicture: Joi.boolean().optional()
-})
+    removePicture: Joi.boolean().valid(true).optional()
+}).or('name', 'about', 'pictureUrl', 'removePicture'))
 export const validateUserParams = params({ userId: Joi.string().max(60).required() })
 export const validateOptionalUserParams = validate(Joi.object({ sessionId: sessionIdSchema, userId: Joi.string().max(60).optional() }), 'params')
 export const validateBlock = body({ userId: Joi.string().max(60).required(), unblock: Joi.boolean().optional() })
