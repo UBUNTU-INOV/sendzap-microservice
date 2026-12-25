@@ -216,7 +216,7 @@ export async function createConnection(sessionId, { onQR, onStatusChange, onSock
                 } else {
                     logger.info(`Session ${sessionId}: Private message from ${jid}`)
                     triggerWebhook('message.upsert', data)
-                    forwardInbound(sessionId, msg, data.content)
+                    await forwardInbound(sessionId, msg, data.content, sock)
                 }
             } catch (err) {
                 logger.error(`Session ${sessionId}: Error processing message event:`, err)
