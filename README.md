@@ -57,7 +57,10 @@ Every route is described in the [Swagger UI](http://localhost:3000/api-docs):
 6. **Status**: stories, with an optional close friends mark (`audience`).
 7. **Channels**: posts, polls, quizzes, questions, channel statuses, view counts, reactions, reaction mode.
 8. **Profile**: own name, about line and picture, account lookup (phone number ⇄ LID), block list, privacy,
-   product catalog and collections of any WhatsApp Business account, business profile.
+   business profile.
+9. **Catalog**: read the products and collections of any WhatsApp Business account, one product in detail;
+   on a WhatsApp Business session, add, edit, hide and delete products and collections, and send a product
+   as WhatsApp's product card. Prices are given in currency units (`5000` = 5 000 XOF).
 
 ---
 

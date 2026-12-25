@@ -30,6 +30,8 @@ tags:
     description: WhatsApp communities and their groups
   - name: Profile
     description: Own profile, other accounts, privacy and business
+  - name: Catalog
+    description: 'WhatsApp Business catalog: products and collections. Writes need a WhatsApp Business session.'
 
 components:
   securitySchemes:
@@ -2485,7 +2487,7 @@ paths:
       tags:
       - Profile
       summary: Business catalog
-      description: 'Products of any WhatsApp Business account (ours when userId is left out), 10 or more per page. Query: cursor = nextPageCursor of the previous page. 404 when the account has no catalog.'
+      description: 'Products of any WhatsApp Business account, 10 or more per page. Without userId: our own catalog as its owner sees it, hidden and pending products included. Query: cursor = nextPageCursor of the previous page. 404 when the account has no catalog. amount = price in currency units.'
       parameters:
       - name: sessionId
         in: path
@@ -2541,3 +2543,282 @@ paths:
               required:
               - sessionId
       responses: *id009
+  /business/product/{sessionId}/{productId}:
+    get:
+      tags:
+      - Catalog
+      summary: One catalog product
+      description: 'A product with all its images. Ours by default; query userId reads another business catalog. amount = price in currency units.'
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+        '404':
+          description: Unknown product
+  /business/products:
+    post:
+      tags:
+      - Catalog
+      summary: Add a product
+      description: 'Adds a product to our catalog (WhatsApp Business only). Images are downloaded from the URLs and uploaded to WhatsApp. WhatsApp reviews new products before showing them.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                name:
+                  type: string
+                description:
+                  type: string
+                price:
+                  type: number
+                  description: 'Price in currency units (5000 = 5 000 XOF); sent to WhatsApp in thousandths'
+                currency:
+                  type: string
+                  description: 'ISO code, XOF by default'
+                images:
+                  type: array
+                  items:
+                    type: string
+                url:
+                  type: string
+                retailerId:
+                  type: string
+                hidden:
+                  type: boolean
+              required:
+              - sessionId
+              - name
+              - images
+      responses:
+        '200':
+          description: OK
+  /business/products/edit:
+    post:
+      tags:
+      - Catalog
+      summary: Edit a product
+      description: 'Changes only the fields sent; the others are kept.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                productId:
+                  type: string
+                name:
+                  type: string
+                description:
+                  type: string
+                price:
+                  type: number
+                  description: 'Price in currency units (5000 = 5 000 XOF); sent to WhatsApp in thousandths'
+                currency:
+                  type: string
+                  description: 'ISO code, XOF by default'
+                images:
+                  type: array
+                  items:
+                    type: string
+                url:
+                  type: string
+                retailerId:
+                  type: string
+                hidden:
+                  type: boolean
+              required:
+              - sessionId
+              - productId
+      responses:
+        '200':
+          description: OK
+  /business/products/delete:
+    post:
+      tags:
+      - Catalog
+      summary: Delete products
+      description: 'Removes products from our catalog. Answers deleted = number removed.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                productIds:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - sessionId
+              - productIds
+      responses:
+        '200':
+          description: OK
+  /business/products/visibility:
+    post:
+      tags:
+      - Catalog
+      summary: Show or hide a product
+      description: 'Hides a product from customers without deleting it.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                productId:
+                  type: string
+                visible:
+                  type: boolean
+              required:
+              - sessionId
+              - productId
+              - visible
+      responses:
+        '200':
+          description: OK
+  /business/collections:
+    post:
+      tags:
+      - Catalog
+      summary: Create a collection
+      description: 'Groups products of our catalog under a name.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                name:
+                  type: string
+                productIds:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - sessionId
+              - name
+              - productIds
+      responses:
+        '200':
+          description: OK
+  /business/collections/edit:
+    post:
+      tags:
+      - Catalog
+      summary: Edit a collection
+      description: 'Renames a collection, adds or removes products.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                collectionId:
+                  type: string
+                name:
+                  type: string
+                add:
+                  type: array
+                  items:
+                    type: string
+                remove:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - sessionId
+              - collectionId
+      responses:
+        '200':
+          description: OK
+  /business/collections/delete:
+    post:
+      tags:
+      - Catalog
+      summary: Delete collections
+      description: 'Deletes collections; their products stay in the catalog.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                collectionIds:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - sessionId
+              - collectionIds
+      responses:
+        '200':
+          description: OK
+  /send-product:
+    post:
+      tags:
+      - Messages
+      summary: Send a product card
+      description: 'Sends a product of our catalog as the WhatsApp product card: tapping it opens the product page in WhatsApp.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                to:
+                  type: string
+                productId:
+                  type: string
+                body:
+                  type: string
+                footer:
+                  type: string
+              required:
+              - sessionId
+              - to
+              - productId
+      responses:
+        '200':
+          description: OK

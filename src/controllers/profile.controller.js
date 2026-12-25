@@ -67,17 +67,6 @@ export const updatePrivacy = handle('updatePrivacy', async (sock, req) => {
 
 // --- Business accounts ---
 
-export const getCatalog = handle('getCatalog', async (sock, req) => {
-    const jid = req.params.userId ? person(req.params.userId) : undefined
-    const limit = Math.min(Number(req.query.limit) || 10, 50)
-    return await sock.getCatalog({ jid, limit, cursor: req.query.cursor })
-})
-
-export const getCollections = handle('getCollections', async (sock, req) => {
-    const jid = req.params.userId ? person(req.params.userId) : undefined
-    return await sock.getCollections(jid, Math.min(Number(req.query.limit) || 10, 50))
-})
-
 export const updateBusinessProfile = handle('updateBusinessProfile', async (sock, req) => {
     const { sessionId, ...profile } = req.body
     await sock.updateBusinessProfile(profile)

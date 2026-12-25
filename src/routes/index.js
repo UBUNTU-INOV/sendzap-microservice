@@ -8,6 +8,7 @@ import * as healthController from '../controllers/health.controller.js'
 import * as richController from '../controllers/rich.controller.js'
 import * as communityController from '../controllers/community.controller.js'
 import * as profileController from '../controllers/profile.controller.js'
+import * as catalogController from '../controllers/catalog.controller.js'
 import * as v from '../middleware/feature.validation.js'
 
 import { messageLimiter, checkNumberLimiter } from '../middleware/rate-limit.middleware.js'
@@ -161,8 +162,17 @@ router.post('/users/block', v.validateBlock, profileController.blockUser)
 router.get('/blocklist/:sessionId', v.validateSessionParams, profileController.getBlocklist)
 router.get('/privacy/:sessionId', v.validateSessionParams, profileController.getPrivacy)
 router.post('/privacy', v.validatePrivacy, profileController.updatePrivacy)
-router.get('/business/catalog/:sessionId{/:userId}', v.validateOptionalUserParams, profileController.getCatalog)
-router.get('/business/collections/:sessionId{/:userId}', v.validateOptionalUserParams, profileController.getCollections)
+router.get('/business/catalog/:sessionId{/:userId}', v.validateOptionalUserParams, catalogController.getCatalog)
+router.get('/business/collections/:sessionId{/:userId}', v.validateOptionalUserParams, catalogController.getCollections)
+router.get('/business/product/:sessionId/:productId', v.validateProductParams, catalogController.getProduct)
+router.post('/business/products', v.validateCreateProduct, catalogController.createProduct)
+router.post('/business/products/edit', v.validateEditProduct, catalogController.editProduct)
+router.post('/business/products/delete', v.validateDeleteProducts, catalogController.deleteProducts)
+router.post('/business/products/visibility', v.validateProductVisibility, catalogController.setProductVisibility)
+router.post('/business/collections', v.validateCreateCollection, catalogController.createCollection)
+router.post('/business/collections/edit', v.validateEditCollection, catalogController.editCollection)
+router.post('/business/collections/delete', v.validateDeleteCollections, catalogController.deleteCollections)
+router.post('/send-product', messageLimiter, v.validateSendProduct, catalogController.sendProduct)
 router.post('/business/profile', v.validateBusinessProfile, profileController.updateBusinessProfile)
 
 // Health check route

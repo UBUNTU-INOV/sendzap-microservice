@@ -185,3 +185,34 @@ export const validateBusinessProfile = body({
         })).max(7).required()
     }).optional()
 })
+
+// --- Catalog (WhatsApp Business) ---
+
+const catalogId = Joi.string().pattern(/^\d{1,30}$/)
+const catalogIds = Joi.array().items(catalogId).min(1).max(50).unique()
+const productFields = {
+    name: Joi.string().trim().max(150),
+    description: Joi.string().max(5000),
+    price: Joi.number().min(0).max(1e9),
+    currency: Joi.string().uppercase().length(3),
+    images: Joi.array().items(mediaUrlSchema).min(1).max(10),
+    url: Joi.string().uri({ scheme: ['http', 'https'] }).max(500),
+    retailerId: Joi.string().max(100),
+    hidden: Joi.boolean()
+}
+export const validateProductParams = params({ productId: catalogId.required() })
+export const validateCreateProduct = body({ ...productFields, name: productFields.name.required(), images: productFields.images.required() })
+export const validateEditProduct = validate(Joi.object({ sessionId: sessionIdSchema, productId: catalogId.required(), ...productFields })
+    .or('name', 'description', 'price', 'images', 'url', 'retailerId', 'hidden'))
+export const validateDeleteProducts = body({ productIds: catalogIds.required() })
+export const validateProductVisibility = body({ productId: catalogId.required(), visible: Joi.boolean().required() })
+export const validateCreateCollection = body({ name: Joi.string().trim().max(100).required(), productIds: catalogIds.required() })
+export const validateEditCollection = validate(Joi.object({
+    sessionId: sessionIdSchema,
+    collectionId: catalogId.required(),
+    name: Joi.string().trim().max(100),
+    add: catalogIds,
+    remove: catalogIds
+}).or('name', 'add', 'remove'))
+export const validateDeleteCollections = body({ collectionIds: catalogIds.required() })
+export const validateSendProduct = send({ productId: catalogId.required(), body: Joi.string().max(1024), footer: Joi.string().max(60) })
