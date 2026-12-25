@@ -2,7 +2,7 @@ openapi: 3.0.0
 info:
   title: WhatsApp Noweb API
   description: |
-    A robust, modular WhatsApp API using @whiskeysockets/baileys. Optimized for high-density microservice deployment.
+    A robust, modular WhatsApp API using @alindawou/baileys. Optimized for high-density microservice deployment.
     
     ### Rate Limiting
     - **Global**: 100 requests per 15 minutes per IP.
@@ -26,6 +26,10 @@ tags:
     description: WhatsApp Status (Stories) updates
   - name: Channels
     description: WhatsApp Channels (Newsletters) management
+  - name: Communities
+    description: WhatsApp communities and their groups
+  - name: Profile
+    description: Own profile, other accounts, privacy and business
 
 components:
   securitySchemes:
@@ -300,6 +304,39 @@ paths:
                 fileName:
                   type: string
                   description: Name for document files
+                voiceNote:
+                  type: boolean
+                  description: Audio as a voice note
+                gif:
+                  type: boolean
+                  description: Video played as a GIF
+                videoNote:
+                  type: boolean
+                  description: Round video note
+                lottie:
+                  type: boolean
+                  description: Animated (Lottie) sticker
+                viewOnce:
+                  type: boolean
+                spoiler:
+                  type: boolean
+                ephemeral:
+                  type: boolean
+                mentionAll:
+                  type: boolean
+                  description: Mention every group member
+                mentions:
+                  type: array
+                  items:
+                    type: string
+                ai:
+                  type: boolean
+                  description: AI icon (private chats only)
+                groupStatus:
+                  type: boolean
+                  description: Post as a group status (groups only)
+                secureMetaServiceLabel:
+                  type: boolean
       responses:
         '200':
           description: Message sent
@@ -800,7 +837,7 @@ paths:
                   type: string
                 setting:
                   type: string
-                  enum: [announcement, not-announcement, locked, unlocked]
+                  enum: [announcement, not_announcement, locked, unlocked]
       responses:
         '200':
           description: Settings updated
@@ -878,6 +915,14 @@ paths:
                   items:
                     type: string
                   description: Who sees the story (numbers or jids, max 1000). Defaults to the contacts saved in the phone's address book.
+                audience:
+                  type: object
+                  description: Marks the story as close friends (ring, list name, emoji); statusJidList still decides who gets it.
+                  properties:
+                    name:
+                      type: string
+                    emoji:
+                      type: string
       responses:
         '200':
           description: Status posted
@@ -1238,3 +1283,1261 @@ paths:
       responses:
         '200':
           description: Channel deleted
+
+  # --- ADDED WITH @alindawou/baileys ---
+  /send-event:
+    post:
+      tags:
+      - Messages
+      summary: Send an event
+      description: WhatsApp event card (name, date, place, optional call link); people answer Going / Not going. Groups and
+        private chats.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: &id001
+                  type: string
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                name: *id001
+                description: *id001
+                startDate:
+                  type: string
+                  format: date-time
+                endDate:
+                  type: string
+                  format: date-time
+                location: &id010
+                  type: object
+                  properties:
+                    latitude: &id002
+                      type: number
+                    longitude: *id002
+                    name: *id001
+                    address: *id001
+                  required:
+                  - latitude
+                  - longitude
+                call:
+                  type: string
+                  enum:
+                  - audio
+                  - video
+                extraGuestsAllowed: &id003
+                  type: boolean
+                isScheduleCall: *id003
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: &id004
+                  type: array
+                  items: *id001
+              required:
+              - sessionId
+              - to
+              - name
+              - startDate
+            example:
+              sessionId: mysession
+              to: 120363000000000000@g.us
+              name: Soirée de lancement
+              startDate: '2026-12-31T18:00:00Z'
+              location:
+                latitude: 6.37
+                longitude: 2.39
+                name: Cotonou
+      responses: &id005
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: *id001
+                  messageId: *id001
+  /send-location:
+    post:
+      tags:
+      - Messages
+      summary: Send a location
+      description: A place, or a live location with live=true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                latitude: *id002
+                longitude: *id002
+                name: *id001
+                address: *id001
+                live: *id003
+                accuracy: *id002
+                caption: *id001
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+              - latitude
+              - longitude
+      responses: *id005
+  /send-poll:
+    post:
+      tags:
+      - Messages
+      summary: Send a poll
+      description: 'Poll in a group or private chat (quizzes exist only in channels: see /channels/send).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                name: *id001
+                options:
+                  type: array
+                  items: *id001
+                selectableCount: &id006
+                  type: integer
+                endDate:
+                  type: string
+                  format: date-time
+                hideVoters: *id003
+                allowAddOption: *id003
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+              - name
+              - options
+      responses: *id005
+  /send-poll-result:
+    post:
+      tags:
+      - Messages
+      summary: Send a poll result
+      description: A results card with vote counts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                name: *id001
+                votes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: *id001
+                      count: *id006
+                    required:
+                    - name
+                    - count
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+              - name
+              - votes
+      responses: *id005
+  /send-album:
+    post:
+      tags:
+      - Messages
+      summary: Send an album
+      description: 2 to 30 images and videos grouped in one album.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                        enum:
+                        - image
+                        - video
+                      url: *id001
+                      caption: *id001
+                    required:
+                    - type
+                    - url
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+              - items
+      responses: *id005
+  /send-sticker-pack:
+    post:
+      tags:
+      - Messages
+      summary: Send a sticker pack
+      description: WebP cover and stickers (converted when sharp is installed).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                name: *id001
+                publisher: *id001
+                description: *id001
+                coverUrl: *id001
+                stickers:
+                  type: array
+                  items: *id001
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+              - name
+              - publisher
+              - coverUrl
+              - stickers
+      responses: *id005
+  /send-group-invite:
+    post:
+      tags:
+      - Messages
+      summary: Send a group invite card
+      description: Invite card to a group; code and name are read from the group when not given (admin needed).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                groupId: *id001
+                inviteCode: *id001
+                subject: *id001
+                text: *id001
+                expiresInHours: *id002
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+              - groupId
+      responses: *id005
+  /send-channel-invite:
+    post:
+      tags:
+      - Messages
+      summary: Send a "Follow channel" card
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                channelId: *id001
+                name: *id001
+                caption: *id001
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+              - channelId
+              - name
+      responses: *id005
+  /chat-theme:
+    post:
+      tags:
+      - Messages
+      summary: Set the chat theme
+      description: Colours and wallpaper everyone sees (WhatsApp for Android only). remove=true takes it off.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                to:
+                  type: string
+                  description: Phone number, group JID or LID
+                remove: *id003
+                colorScheme: *id001
+                wallpaper:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                      - solid
+                      - default
+                      - stock
+                      - animated
+                      - custom
+                    id: *id001
+                    color: *id001
+                    doodleColor: *id001
+                    dim: *id002
+                    imageUrl: *id001
+                viewOnce: *id003
+                spoiler: *id003
+                ephemeral: *id003
+                mentionAll: *id003
+                ai: *id003
+                groupStatus: *id003
+                secureMetaServiceLabel: *id003
+                mentions: *id004
+              required:
+              - sessionId
+              - to
+      responses: *id005
+  /messages/react:
+    post:
+      tags:
+      - Messages
+      summary: React to a message
+      description: An empty emoji removes the reaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageId: *id001
+                fromMe: &id007
+                  type: boolean
+                  description: false for a message someone else sent
+                participant: &id008
+                  type: string
+                  description: author, for someone else's message in a group
+                emoji: *id001
+              required:
+              - sessionId
+              - chatId
+              - messageId
+              - emoji
+      responses: &id009
+        '200':
+          description: Done
+  /messages/edit:
+    post:
+      tags:
+      - Messages
+      summary: Edit a sent message
+      description: New text for a text message, or new caption for a media message (one of the two).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageId: *id001
+                fromMe: *id007
+                participant: *id008
+                text: *id001
+                caption: *id001
+              required:
+              - sessionId
+              - chatId
+              - messageId
+      responses: *id009
+  /messages/edit-event:
+    post:
+      tags:
+      - Messages
+      summary: Edit or cancel an event
+      description: Same fields as /send-event plus the event message id; isCancelled=true cancels it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageId: *id001
+                name: *id001
+                description: *id001
+                startDate: *id001
+                endDate: *id001
+                location: *id010
+                isCancelled: *id003
+              required:
+              - sessionId
+              - chatId
+              - messageId
+              - name
+              - startDate
+      responses: *id005
+  /messages/delete:
+    post:
+      tags:
+      - Messages
+      summary: Delete a message for everyone
+      description: Our own messages; someone else's message in a group if we are admin (fromMe=false + participant).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageId: *id001
+                fromMe: *id007
+                participant: *id008
+              required:
+              - sessionId
+              - chatId
+              - messageId
+      responses: *id009
+  /messages/pin:
+    post:
+      tags:
+      - Messages
+      summary: Pin or unpin a message
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageId: *id001
+                fromMe: *id007
+                participant: *id008
+                pin: *id003
+                duration:
+                  type: string
+                  enum:
+                  - 24h
+                  - 7d
+                  - 30d
+              required:
+              - sessionId
+              - chatId
+              - messageId
+      responses: *id009
+  /messages/keep:
+    post:
+      tags:
+      - Messages
+      summary: Keep a disappearing message
+      description: Only in chats with disappearing messages on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageId: *id001
+                fromMe: *id007
+                participant: *id008
+                keep: *id003
+              required:
+              - sessionId
+              - chatId
+              - messageId
+      responses: *id009
+  /messages/star:
+    post:
+      tags:
+      - Messages
+      summary: Star or unstar a message
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageId: *id001
+                fromMe: *id007
+                participant: *id008
+                star: *id003
+              required:
+              - sessionId
+              - chatId
+              - messageId
+      responses: *id009
+  /messages/read:
+    post:
+      tags:
+      - Messages
+      summary: Mark messages as read
+      description: Blue ticks for the sender.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                chatId: *id001
+                messageIds:
+                  type: array
+                  items: *id001
+                participant: *id001
+              required:
+              - sessionId
+              - chatId
+              - messageIds
+      responses: *id009
+  /presence:
+    post:
+      tags:
+      - Messages
+      summary: Set presence
+      description: available / unavailable for the account, or composing / recording / paused in one chat (to).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                presence:
+                  type: string
+                  enum:
+                  - available
+                  - unavailable
+                  - composing
+                  - recording
+                  - paused
+                to: *id001
+              required:
+              - sessionId
+              - presence
+      responses: *id009
+  /groups/options:
+    post:
+      tags:
+      - Groups
+      summary: Group options
+      description: 'Each optional: who adds members, join approval, disappearing messages (seconds), our member label (30
+        chars) with the admin badge.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                groupId: *id001
+                memberAddMode:
+                  type: string
+                  enum:
+                  - admin_add
+                  - all_member_add
+                joinApproval:
+                  type: string
+                  enum:
+                  - 'on'
+                  - 'off'
+                ephemeralSeconds:
+                  type: integer
+                  enum:
+                  - 0
+                  - 86400
+                  - 604800
+                  - 7776000
+                memberLabel: *id001
+                showAdminBadge: *id003
+              required:
+              - sessionId
+              - groupId
+      responses: *id009
+  /groups/picture/remove:
+    post:
+      tags:
+      - Groups
+      summary: Remove the group picture
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                groupId: *id001
+              required:
+              - sessionId
+              - groupId
+      responses: *id009
+  /groups/requests:
+    post:
+      tags:
+      - Groups
+      summary: Approve or reject join requests
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                groupId: *id001
+                participants:
+                  type: array
+                  items: *id001
+                action:
+                  type: string
+                  enum:
+                  - approve
+                  - reject
+              required:
+              - sessionId
+              - groupId
+              - participants
+              - action
+      responses: *id009
+  /groups/requests/{sessionId}/{groupId}:
+    get:
+      tags:
+      - Groups
+      summary: Pending join requests
+      description: ''
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: groupId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /groups/invite-info/{sessionId}/{code}:
+    get:
+      tags:
+      - Groups
+      summary: What an invite link points to
+      description: Group name, size and owner, without joining.
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: code
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /communities/{sessionId}:
+    get:
+      tags:
+      - Communities
+      summary: Communities we belong to
+      description: ''
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /communities/{sessionId}/{communityId}:
+    get:
+      tags:
+      - Communities
+      summary: Community details and its groups
+      description: ''
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: communityId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /communities/{sessionId}/{communityId}/invite-code:
+    get:
+      tags:
+      - Communities
+      summary: Community invite link
+      description: ''
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: communityId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /communities/{sessionId}/{communityId}/requests:
+    get:
+      tags:
+      - Communities
+      summary: Pending join requests
+      description: ''
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: communityId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /communities/create:
+    post:
+      tags:
+      - Communities
+      summary: Create a community
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                name: *id001
+                description: *id001
+              required:
+              - sessionId
+              - name
+      responses: *id009
+  /communities/groups/create:
+    post:
+      tags:
+      - Communities
+      summary: Create a group in a community
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                communityId: *id001
+                name: *id001
+                participants:
+                  type: array
+                  items: *id001
+              required:
+              - sessionId
+              - communityId
+              - name
+      responses: *id009
+  /communities/groups/link:
+    post:
+      tags:
+      - Communities
+      summary: Link or unlink an existing group
+      description: unlink=true removes it from the community.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                communityId: *id001
+                groupId: *id001
+                unlink: *id003
+              required:
+              - sessionId
+              - communityId
+              - groupId
+      responses: *id009
+  /communities/update:
+    post:
+      tags:
+      - Communities
+      summary: Rename or describe a community
+      description: 'WhatsApp refuses the group settings on a community: use them on its groups.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                communityId: *id001
+                name: *id001
+                description: *id001
+              required:
+              - sessionId
+              - communityId
+      responses: *id009
+  /communities/revoke-invite:
+    post:
+      tags:
+      - Communities
+      summary: New invite link
+      description: The old link stops working.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                communityId: *id001
+              required:
+              - sessionId
+              - communityId
+      responses: *id009
+  /communities/join:
+    post:
+      tags:
+      - Communities
+      summary: Join with an invite code
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                inviteCode: *id001
+              required:
+              - sessionId
+              - inviteCode
+      responses: *id009
+  /communities/leave:
+    post:
+      tags:
+      - Communities
+      summary: Leave a community
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                communityId: *id001
+              required:
+              - sessionId
+              - communityId
+      responses: *id009
+  /communities/requests:
+    post:
+      tags:
+      - Communities
+      summary: Approve or reject join requests
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                communityId: *id001
+                participants:
+                  type: array
+                  items: *id001
+                action:
+                  type: string
+                  enum:
+                  - approve
+                  - reject
+              required:
+              - sessionId
+              - communityId
+              - participants
+              - action
+      responses: *id009
+  /channels/react:
+    post:
+      tags:
+      - Channels
+      summary: React to a channel post
+      description: serverId as returned by /channels/views; an empty emoji removes the reaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                channelId: *id001
+                serverId: *id001
+                emoji: *id001
+              required:
+              - sessionId
+              - channelId
+              - serverId
+              - emoji
+      responses: *id009
+  /channels/reaction-mode:
+    post:
+      tags:
+      - Channels
+      summary: Allowed reactions
+      description: ALL (any emoji), BASIC (default set) or NONE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                channelId: *id001
+                mode:
+                  type: string
+                  enum:
+                  - ALL
+                  - BASIC
+                  - NONE
+              required:
+              - sessionId
+              - channelId
+              - mode
+      responses: *id009
+  /channels/picture/remove:
+    post:
+      tags:
+      - Channels
+      summary: Remove the channel picture
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                channelId: *id001
+              required:
+              - sessionId
+              - channelId
+      responses: *id009
+  /profile/{sessionId}:
+    get:
+      tags:
+      - Profile
+      summary: Our own profile
+      description: Number, LID, name, picture and about line.
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /profile:
+    post:
+      tags:
+      - Profile
+      summary: Update our profile
+      description: 'Each optional: name (25), about (139), picture URL, removePicture.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                name: *id001
+                about: *id001
+                pictureUrl: *id001
+                removePicture: *id003
+              required:
+              - sessionId
+      responses: *id009
+  /users/{sessionId}/{userId}:
+    get:
+      tags:
+      - Profile
+      summary: Look up an account
+      description: Phone number and LID of each other, picture, about line and business profile.
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: userId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /users/block:
+    post:
+      tags:
+      - Profile
+      summary: Block or unblock
+      description: ''
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                userId: *id001
+                unblock: *id003
+              required:
+              - sessionId
+              - userId
+      responses: *id009
+  /blocklist/{sessionId}:
+    get:
+      tags:
+      - Profile
+      summary: Blocked accounts
+      description: ''
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /privacy/{sessionId}:
+    get:
+      tags:
+      - Profile
+      summary: Privacy settings
+      description: ''
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /privacy:
+    post:
+      tags:
+      - Profile
+      summary: Change a privacy setting
+      description: 'setting: lastSeen, online, profilePicture, status, readReceipts, groupsAdd, messages, calls, linkPreviews
+        (boolean), defaultDisappearing (seconds).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                setting: *id001
+                value: *id001
+              required:
+              - sessionId
+              - setting
+              - value
+      responses: *id009
+  /business/catalog/{sessionId}/{userId}:
+    get:
+      tags:
+      - Profile
+      summary: Business catalog
+      description: 'Business accounts only; userId optional (our own catalog). Query: limit, cursor.'
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: userId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /business/collections/{sessionId}/{userId}:
+    get:
+      tags:
+      - Profile
+      summary: Business collections
+      description: Business accounts only; userId optional.
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema: *id001
+      - name: userId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+  /business/profile:
+    post:
+      tags:
+      - Profile
+      summary: Update the business profile
+      description: Business accounts only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId: *id001
+                address: *id001
+                description: *id001
+                email: *id001
+                websites:
+                  type: array
+                  items: *id001
+                hours:
+                  type: object
+              required:
+              - sessionId
+      responses: *id009

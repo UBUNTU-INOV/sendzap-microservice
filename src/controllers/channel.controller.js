@@ -2,6 +2,7 @@ import { proto, getBinaryNodeChild, getBinaryNodeChildren, S_WHATSAPP_NET, gener
 import * as sessionManager from '../services/session.manager.js'
 import { normalizeJid, buildMediaPayload, buildChannelInteractivePayload } from '../utils/whatsapp.utils.js'
 import logger from '../config/logger.js'
+import { handle } from './handler.js'
 
 function getConnectedSession(sessionId, res) {
     const session = sessionManager.getSession(sessionId)
@@ -29,6 +30,7 @@ export const listChannels = async (req, res) => {
                 verified: meta.verification === 'VERIFIED',
                 role: nl.viewer_metadata?.role ?? null,
                 subscribers: meta.subscribers_count != null ? parseInt(meta.subscribers_count) : null,
+                admins,
             }
         })
 
@@ -276,7 +278,10 @@ export const getChannelInfo = async (req, res) => {
         if (!session) return
 
         const jid = normalizeJid(channelId, 'newsletter')
-        const metadata = await session.sock.newsletterMetadata('jid', jid)
+        const [metadata, admins] = await Promise.all([
+            session.sock.newsletterMetadata('jid', jid),
+            session.sock.newsletterAdminCount(jid).catch(() => null)
+        ])
         const meta = metadata?.thread_metadata ?? metadata ?? {}
         const viewer = metadata?.viewer_metadata ?? {}
 
@@ -294,6 +299,7 @@ export const getChannelInfo = async (req, res) => {
                 mute: viewer.mute === 'ON',
                 role: viewer.role ?? null,
                 subscribers: meta.subscribers_count != null ? parseInt(meta.subscribers_count) : null,
+                admins,
                 creationTime: meta.creation_time ? parseInt(meta.creation_time) : null
             }
         })
@@ -385,3 +391,20 @@ export const deleteChannel = async (req, res) => {
         res.status(500).json({ error: error.message })
     }
 }
+
+const channel = (id) => normalizeJid(id, 'newsletter')
+
+/** React to a post by its server id (as /channels/views returns it); an empty emoji removes the reaction. */
+export const reactToChannelPost = handle('reactToChannelPost', async (sock, req) => {
+    const { channelId, serverId, emoji } = req.body
+    await sock.newsletterReactMessage(channel(channelId), String(serverId), emoji || undefined)
+})
+
+/** Which reactions followers may use: ALL (any emoji), BASIC (default set) or NONE. */
+export const setChannelReactionMode = handle('setChannelReactionMode', async (sock, req) => {
+    await sock.newsletterReactionMode(channel(req.body.channelId), req.body.mode)
+})
+
+export const removeChannelPicture = handle('removeChannelPicture', async (sock, req) => {
+    await sock.newsletterRemovePicture(channel(req.body.channelId))
+})

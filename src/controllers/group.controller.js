@@ -1,5 +1,8 @@
 import * as sessionManager from '../services/session.manager.js'
 import logger from '../config/logger.js'
+import { handle } from './handler.js'
+import { normalizeJid } from '../utils/whatsapp.utils.js'
+import { groupSetting } from '../utils/rich-message.js'
 
 /**
  * Update participants in a group (add, remove, promote, demote)
@@ -125,8 +128,8 @@ export const updateGroupSettings = async (req, res) => {
 
         const jid = groupId.includes('@') ? groupId : `${groupId}@g.us`
 
-        // setting: 'announcement' | 'not-announcement' | 'locked' | 'unlocked'
-        await session.sock.groupSettingUpdate(jid, setting)
+        // setting: 'announcement' | 'not_announcement' | 'locked' | 'unlocked' (a dash is accepted too)
+        await session.sock.groupSettingUpdate(jid, groupSetting(setting))
 
         res.json({ status: 'success' })
     } catch (error) {
@@ -277,3 +280,35 @@ export const getGroupParticipants = async (req, res) => {
     }
 }
 
+
+const group = (id) => normalizeJid(id, 'group')
+
+/** Who adds members, join approval, disappearing messages, our own member label: each optional. */
+export const updateGroupOptions = handle('updateGroupOptions', async (sock, req) => {
+    const { groupId, memberAddMode, joinApproval, ephemeralSeconds, memberLabel, showAdminBadge } = req.body
+    const jid = group(groupId)
+    if (memberAddMode) await sock.groupMemberAddMode(jid, memberAddMode)
+    if (joinApproval) await sock.groupJoinApprovalMode(jid, joinApproval)
+    if (ephemeralSeconds !== undefined) await sock.groupToggleEphemeral(jid, ephemeralSeconds)
+    if (memberLabel !== undefined) await sock.updateMemberLabel(jid, memberLabel, { showAdminBadge })
+})
+
+export const removeGroupPicture = handle('removeGroupPicture', async (sock, req) => {
+    await sock.removeProfilePicture(group(req.body.groupId))
+})
+
+export const listJoinRequests = handle('listJoinRequests', async (sock, req) => {
+    return { requests: await sock.groupRequestParticipantsList(group(req.params.groupId)) }
+})
+
+export const answerJoinRequests = handle('answerJoinRequests', async (sock, req) => {
+    const { groupId, participants, action } = req.body
+    const jids = participants.map(p => normalizeJid(String(p), 'private'))
+    return { status: 'success', response: await sock.groupRequestParticipantsUpdate(group(groupId), jids, action) }
+})
+
+/** What an invite link points to, without joining. */
+export const getInviteInfo = handle('getInviteInfo', async (sock, req) => {
+    const code = req.params.code.split('chat.whatsapp.com/').pop().split('?')[0]
+    return await sock.groupGetInviteInfo(code)
+})

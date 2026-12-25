@@ -5,6 +5,10 @@ import * as groupController from '../controllers/group.controller.js'
 import * as statusController from '../controllers/status.controller.js'
 import * as channelController from '../controllers/channel.controller.js'
 import * as healthController from '../controllers/health.controller.js'
+import * as richController from '../controllers/rich.controller.js'
+import * as communityController from '../controllers/community.controller.js'
+import * as profileController from '../controllers/profile.controller.js'
+import * as v from '../middleware/feature.validation.js'
 
 import { messageLimiter, checkNumberLimiter } from '../middleware/rate-limit.middleware.js'
 
@@ -100,6 +104,66 @@ router.post('/channels/unfollow', validateChannelFollow, channelController.unfol
 router.post('/channels/mute', validateChannelMute, channelController.muteChannel)
 router.post('/channels/update', validateChannelUpdate, channelController.updateChannel)
 router.post('/channels/delete', validateChannelDelete, channelController.deleteChannel)
+
+// Rich messages (see utils/rich-message.js); all accept the optional message flags of /send
+router.post('/send-event', v.validateSendEvent, messageLimiter, richController.sendEvent)
+router.post('/send-location', v.validateSendLocation, messageLimiter, richController.sendLocation)
+router.post('/send-poll', v.validateSendPoll, messageLimiter, richController.sendPoll)
+router.post('/send-poll-result', v.validateSendPollResult, messageLimiter, richController.sendPollResult)
+router.post('/send-album', v.validateSendAlbum, messageLimiter, richController.sendAlbum)
+router.post('/send-sticker-pack', v.validateSendStickerPack, messageLimiter, richController.sendStickerPack)
+router.post('/send-group-invite', v.validateSendGroupInvite, messageLimiter, richController.sendGroupInvite)
+router.post('/send-channel-invite', v.validateSendChannelInvite, messageLimiter, richController.sendChannelInvite)
+router.post('/chat-theme', v.validateChatTheme, messageLimiter, richController.setChatTheme)
+
+// Acting on an existing message
+router.post('/messages/react', v.validateReact, richController.reactToMessage)
+router.post('/messages/edit', v.validateEditMessage, richController.editMessage)
+router.post('/messages/edit-event', v.validateEditEvent, richController.editEvent)
+router.post('/messages/delete', v.validateMessageKey, richController.deleteMessage)
+router.post('/messages/pin', v.validatePin, richController.pinMessage)
+router.post('/messages/keep', v.validateKeep, richController.keepMessage)
+router.post('/messages/star', v.validateStar, richController.starMessage)
+router.post('/messages/read', v.validateMarkRead, richController.markRead)
+router.post('/presence', v.validatePresence, richController.setPresence)
+
+// More group management
+router.post('/groups/options', v.validateGroupOptions, groupController.updateGroupOptions)
+router.post('/groups/picture/remove', v.validateGroupOnly, groupController.removeGroupPicture)
+router.get('/groups/requests/:sessionId/:groupId', v.validateGroupParams, groupController.listJoinRequests)
+router.post('/groups/requests', v.validateJoinRequests, groupController.answerJoinRequests)
+router.get('/groups/invite-info/:sessionId/:code', v.validateInviteInfo, groupController.getInviteInfo)
+
+// Communities
+router.get('/communities/:sessionId', v.validateSessionParams, communityController.listCommunities)
+router.get('/communities/:sessionId/:communityId', v.validateCommunityParams, communityController.getCommunity)
+router.get('/communities/:sessionId/:communityId/invite-code', v.validateCommunityParams, communityController.getCommunityInviteCode)
+router.get('/communities/:sessionId/:communityId/requests', v.validateCommunityParams, communityController.listCommunityRequests)
+router.post('/communities/create', v.validateCommunityCreate, communityController.createCommunity)
+router.post('/communities/groups/create', v.validateCommunityGroup, communityController.createCommunityGroup)
+router.post('/communities/groups/link', v.validateCommunityLink, communityController.linkGroup)
+router.post('/communities/update', v.validateCommunityUpdate, communityController.updateCommunity)
+router.post('/communities/revoke-invite', v.validateCommunityOnly, communityController.revokeCommunityInvite)
+router.post('/communities/join', v.validateCommunityJoin, communityController.joinCommunity)
+router.post('/communities/leave', v.validateCommunityOnly, communityController.leaveCommunity)
+router.post('/communities/requests', v.validateCommunityRequests, communityController.answerCommunityRequests)
+
+// More channel management
+router.post('/channels/react', v.validateChannelReact, channelController.reactToChannelPost)
+router.post('/channels/reaction-mode', v.validateChannelReactionMode, channelController.setChannelReactionMode)
+router.post('/channels/picture/remove', v.validateChannelOnly, channelController.removeChannelPicture)
+
+// Own profile, other accounts, privacy, business
+router.get('/profile/:sessionId', v.validateSessionParams, profileController.getOwnProfile)
+router.post('/profile', v.validateOwnProfile, profileController.updateOwnProfile)
+router.get('/users/:sessionId/:userId', v.validateUserParams, checkNumberLimiter, profileController.lookupUser)
+router.post('/users/block', v.validateBlock, profileController.blockUser)
+router.get('/blocklist/:sessionId', v.validateSessionParams, profileController.getBlocklist)
+router.get('/privacy/:sessionId', v.validateSessionParams, profileController.getPrivacy)
+router.post('/privacy', v.validatePrivacy, profileController.updatePrivacy)
+router.get('/business/catalog/:sessionId{/:userId}', v.validateOptionalUserParams, profileController.getCatalog)
+router.get('/business/collections/:sessionId{/:userId}', v.validateOptionalUserParams, profileController.getCollections)
+router.post('/business/profile', v.validateBusinessProfile, profileController.updateBusinessProfile)
 
 // Health check route
 router.get('/health', healthController.getHealth)

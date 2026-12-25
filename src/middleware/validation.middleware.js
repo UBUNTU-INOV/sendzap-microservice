@@ -2,7 +2,7 @@ import Joi from 'joi'
 import { SESSION_EVENTS } from '../services/session-webhook.store.js'
 
 // Helper to validate request
-const validate = (schema, property = 'body') => {
+export const validate = (schema, property = 'body') => {
     return (req, res, next) => {
         const { error } = schema.validate(req[property], { abortEarly: false })
         if (error) {
@@ -14,7 +14,7 @@ const validate = (schema, property = 'body') => {
 }
 
 // Common schemas
-const sessionIdSchema = Joi.string()
+export const sessionIdSchema = Joi.string()
     .pattern(/^[a-zA-Z0-9_-]+$/)
     .min(3).max(50).required()
     .custom((value, helpers) => {
@@ -25,13 +25,25 @@ const sessionIdSchema = Joi.string()
         return value
     })
 
-const phoneSchema = Joi.string().min(5).max(30).required()
+export const phoneSchema = Joi.string().min(5).max(30).required()
 
 // mediaUrl restricted to http/https only (blocks file://, javascript:, gopher://)
-const mediaUrlSchema = Joi.string()
+export const mediaUrlSchema = Joi.string()
     .uri({ scheme: ['http', 'https'] })
     .max(2048)
     .optional()
+
+/** Optional flags any message can carry (see utils/rich-message.js). */
+export const messageFlags = {
+    viewOnce: Joi.boolean().optional(),
+    spoiler: Joi.boolean().optional(),
+    ephemeral: Joi.boolean().optional(),
+    mentionAll: Joi.boolean().optional(),
+    ai: Joi.boolean().optional(),
+    groupStatus: Joi.boolean().optional(),
+    secureMetaServiceLabel: Joi.boolean().optional(),
+    mentions: Joi.array().items(Joi.string().max(40)).max(256).optional()
+}
 
 // Endpoint schemas
 export const validateSessionId = validate(Joi.object({
@@ -45,7 +57,12 @@ export const validateSendMessage = validate(Joi.object({
     mediaUrl: mediaUrlSchema,
     mediaType: Joi.string().valid('image', 'video', 'audio', 'document', 'sticker').optional(),
     fileName: Joi.string().max(255).pattern(/^[^/\\<>:"|?*\x00-\x1f]+$/).optional(),
-    caption: Joi.string().max(1024).optional()
+    caption: Joi.string().max(1024).optional(),
+    ...messageFlags,
+    voiceNote: Joi.boolean().optional(),
+    gif: Joi.boolean().optional(),
+    videoNote: Joi.boolean().optional(),
+    lottie: Joi.boolean().optional()
 }))
 
 export const validateSendBulk = validate(Joi.object({
@@ -159,7 +176,7 @@ export const validateGroupJoin = validate(Joi.object({
 export const validateGroupSettings = validate(Joi.object({
     sessionId: sessionIdSchema,
     groupId: Joi.string().required(),
-    setting: Joi.string().valid('announcement', 'not-announcement', 'locked', 'unlocked').required()
+    setting: Joi.string().valid('announcement', 'not_announcement', 'not-announcement', 'locked', 'unlocked').required()
 }))
 
 export const validateGroupIdentity = validate(Joi.object({
@@ -177,7 +194,8 @@ export const validateSendStatus = validate(Joi.object({
     caption: Joi.string().max(1024).optional(),
     backgroundColor: Joi.string().max(20).optional(),
     font: Joi.number().integer().min(0).max(5).optional(),
-    statusJidList: Joi.array().items(Joi.string()).optional()
+    statusJidList: Joi.array().items(Joi.string()).optional(),
+    audience: Joi.object({ name: Joi.string().max(40).optional(), emoji: Joi.string().max(8).optional() }).optional()
 }))
 
 export const validateDeleteStatus = validate(Joi.object({

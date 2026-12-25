@@ -19,7 +19,7 @@ const MAX_STATUS_RECIPIENTS = parseInt(process.env.MAX_STATUS_RECIPIENTS || '100
  */
 export const sendStatus = async (req, res) => {
     try {
-        const { sessionId, mediaUrl, mediaType, message, caption, backgroundColor, font, statusJidList: bodyJidList } = req.body
+        const { sessionId, mediaUrl, mediaType, message, caption, backgroundColor, font, statusJidList: bodyJidList, audience } = req.body
         const session = sessionManager.getSession(sessionId)
 
         if (!session || session.status !== 'connected') {
@@ -79,7 +79,9 @@ export const sendStatus = async (req, res) => {
         }
         if (ownJid) statusJidList.unshift(ownJid)
 
-        const sentMsg = await session.sock.sendMessage('status@broadcast', payload, { statusJidList })
+        // audience only marks the story (close friends ring, list name and emoji); statusJidList still decides who gets it.
+        const options = audience ? { statusJidList, statusAudience: audience } : { statusJidList }
+        const sentMsg = await session.sock.sendMessage('status@broadcast', payload, options)
 
         res.json({ status: 'sent', messageId: sentMsg.key.id, recipientCount: statusJidList.length })
     } catch (error) {

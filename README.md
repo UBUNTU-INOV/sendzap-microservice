@@ -1,6 +1,6 @@
 # WhatsApp Noweb Microservice 🚀
 
-A robust, ultra-lightweight WhatsApp API microservice built with Node.js and `@whiskeysockets/baileys`. 
+A robust, ultra-lightweight WhatsApp API microservice built with Node.js and [`@alindawou/baileys`](https://www.npmjs.com/package/@alindawou/baileys). 
 Optimized for high-density SAAS environments (e.g., Laravel backends) to manage hundreds of sessions with minimal RAM.
 
 ## 🌟 Key Features
@@ -42,13 +42,22 @@ Once the server is running, access the interactive Swagger UI at:
 ---
 
 ## 📁 API Categories (Interactive UI)
-The API is structured into five main categories available in the [Swagger UI](http://localhost:3000/api-docs):
+Every route is described in the [Swagger UI](http://localhost:3000/api-docs):
 
 1. **Health**: Monitoring and system statistics.
-2. **Sessions**: Multi-device authentication and QR code management.
-3. **Messages**: Sending text, media, bulk, and contact cards.
-4. **Groups**: Comprehensive group creation and participant management.
-5. **Status**: Post updates to WhatsApp Status (Stories).
+2. **Sessions**: QR code or pairing code login, per-session webhooks.
+3. **Messages**: text, media, voice notes, contact cards, buttons, carousels, and the messages the fork adds:
+   events (`/send-event`, edit or cancel with `/messages/edit-event`), locations and live locations, polls and
+   poll results, albums, sticker packs, group and channel invite cards, chat themes. Every send accepts the flags
+   `viewOnce`, `spoiler`, `ephemeral`, `mentionAll`, `mentions`, `ai`, `groupStatus`. On a sent message:
+   react, edit, delete, pin, keep, star, mark as read (`/messages/*`), and presence (`/presence`).
+4. **Groups**: creation, participants, settings, join requests, member label, invite link preview.
+5. **Communities**: create, add or link groups, invite links, join requests. WhatsApp only lets a community
+   change its name and description; settings go on its groups.
+6. **Status**: stories, with an optional close friends mark (`audience`).
+7. **Channels**: posts, polls, quizzes, questions, channel statuses, view counts, reactions, reaction mode.
+8. **Profile**: own name, about line and picture, account lookup (phone number ⇄ LID), block list, privacy,
+   business catalog and profile (business accounts only).
 
 ---
 

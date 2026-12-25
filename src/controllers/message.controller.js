@@ -1,5 +1,6 @@
 import * as sessionManager from '../services/session.manager.js'
 import { normalizeJid, buildMediaPayload } from '../utils/whatsapp.utils.js'
+import { applyMessageOptions } from '../utils/rich-message.js'
 import logger from '../config/logger.js'
 
 // Strips VCARD-dangerous characters (newlines, semicolons) to prevent injection
@@ -19,10 +20,15 @@ export const sendMessage = async (req, res) => {
         return res.status(400).json({ error: `Session is not connected (current status: ${session.status})` })
     }
 
-    const payload = buildMediaPayload({ message, mediaUrl, mediaType, fileName, caption })
-    if (!payload) {
+    const media = buildMediaPayload({ message, mediaUrl, mediaType, fileName, caption })
+    if (!media) {
         return res.status(400).json({ error: 'Invalid mediaType. Use image, video, audio, document or sticker.' })
     }
+    const payload = applyMessageOptions(media, req.body)
+    if (media.audio && req.body.voiceNote) payload.ptt = true
+    if (media.video && req.body.gif) payload.gifPlayback = true
+    if (media.video && req.body.videoNote) payload.ptv = true
+    if (media.sticker && req.body.lottie) payload.isLottie = true
 
     const jid = normalizeJid(to)
     const maxRetries = 2
